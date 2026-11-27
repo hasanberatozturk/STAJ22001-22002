@@ -1,0 +1,5 @@
+path: /home/hasanberat/YIRTIK_PARCALI_V2_20260826/yirtik_parca_dataset
+train: images/train
+val: images/val
+names:
+  0: yirtik
