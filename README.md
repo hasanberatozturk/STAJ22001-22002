@@ -85,8 +85,23 @@ Aynı kusur ekranda kaldığı sürece ses sürekli tekrarlanmaz.
 
 Düğmeye basıldığı anda son üç kamera karesinin ortanca görüntüsü kullanılır. Bu
 yöntem küçük titreşimlerin ve anlık pozlama değişimlerinin etkisini azaltır. Lazerin
-ortası beyaza dönecek kadar parlaksa kamera kırmızı renk bilgisini kaybedebilir. Bu
-durumda lazer gücü veya kamera pozlaması azaltılmalıdır.
+ortası beyaza dönecek kadar parlaksa kamera kırmızı renk bilgisini kaybeder. Program
+bu bölgeyi parlaklık artışıyla tamamlar; yine de lazer gücünü veya pozlamayı
+azaltmak daha temiz sonuç verir.
+
+### Düz kumaş referansı (önerilir)
+
+Kumaşın kendi kavisi veya telefon lensinin bükmesi düz kumaşta da sapma
+oluşturabilir. Bunu ölçümden çıkarmak için:
+
+1. Kamera ve lazer sabitken düz bir kumaşta yukarıdaki iki fotoğraflı ölçümü yapın.
+2. Sonuç çıkınca **Düz Referans Yap** düğmesine basın.
+3. Sonraki ölçümlerde bu çizgi çıkarılır ve sonuç kartında "düz referansla" yazar.
+
+Kamera veya lazer oynarsa **Referansı Sil** ile referansı silip yeniden alın.
+Kamera yeniden başlatıldığında referans otomatik olarak silinir. Referanslı
+ölçümde kullanılan 5 px sınırı yapay görüntülerle seçilmiştir; gerçek düzenekte
+düz ve kabarık kumaşla denenip `src/config.py` içinde ayarlanmalıdır.
 
 ## Proje yapısı
 

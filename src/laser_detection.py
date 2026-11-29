@@ -9,9 +9,22 @@ from .config import (
     LASER_BUMP_THRESHOLD,
     LASER_IMAGE_WIDTH,
     LASER_MIN_LENGTH_RATIO,
+    LASER_REFERENCE_MIN_OVERLAP,
+    LASER_REFERENCE_THRESHOLD,
+    LASER_SATURATION_LEVEL,
     LASER_X_RANGE,
     LASER_Y_RANGE,
 )
+
+
+@dataclass(frozen=True, eq=False)
+class LazerProfili:
+    """Lazer çizgisinin her sütundaki yüksekliğini orijinal piksel olarak tutar."""
+
+    direction: str
+    frame_shape: tuple[int, int]
+    x: np.ndarray
+    y: np.ndarray
 
 
 @dataclass(frozen=True)
@@ -21,6 +34,7 @@ class LazerOlcumu:
     deviation: float
     signal: float
     length_ratio: float = 0.0
+    profile: LazerProfili | None = None
 
 
 @dataclass(frozen=True)
@@ -33,6 +47,10 @@ class LazerKarsilastirma:
     length_ratio: float
     threshold: float
     direction: str
+    # Düz kumaş referansı kullanıldıysa kavis ve lens bükülmesi sonuçtan çıkarılmıştır.
+    reference_used: bool = False
+    # Bu ölçüm daha sonra "düz referans" olarak kaydedilebilsin diye profil saklanır.
+    profile: LazerProfili | None = None
 
 
 def _cizgi_sapmasi(
@@ -78,11 +96,61 @@ def _medyan_filtresi(values: np.ndarray, size: int) -> np.ndarray:
     return np.median(windows, axis=1)
 
 
+def _doygun_lazeri_doldur(
+    red_score: np.ndarray,
+    off_frame: np.ndarray,
+    on_frame: np.ndarray,
+) -> np.ndarray:
+    """Ortası beyaza dönen lazer çizgisini kırmızı skora geri ekler."""
+    # Lazer çok parlaksa açık karede kırmızının yanında yeşil ve mavi de tavana
+    # vurur. Bu piksellerde kırmızı skor sıfıra düşer ve çizginin ortası boş kalır.
+    # Kod da çizginin alt ya da üst kenarına atlar. Kırmızısı tavana vuran ve
+    # parlaklığı artan pikselleri parlaklık artışıyla doldurup çizgiyi bütün yapıyorum.
+    saturated = on_frame[:, :, 2] >= LASER_SATURATION_LEVEL
+    if not np.any(saturated):
+        return red_score
+    brightness_gain = np.mean(on_frame - off_frame, axis=2)
+    filled = np.where(
+        saturated & (brightness_gain > 0.0),
+        np.maximum(red_score, brightness_gain),
+        red_score,
+    )
+    return filled.astype(np.float32)
+
+
+def _referansa_gore_sapma(
+    profile: LazerProfili,
+    reference: LazerProfili,
+) -> float | None:
+    """Ölçülen çizgiden düz kumaşın çizgisini çıkarıp kalan bükülmeyi bulur."""
+    if (
+        reference.direction != profile.direction
+        or reference.frame_shape != profile.frame_shape
+    ):
+        return None
+    start = max(float(profile.x[0]), float(reference.x[0]))
+    end = min(float(profile.x[-1]), float(reference.x[-1]))
+    common = (profile.x >= start) & (profile.x <= end)
+    if np.sum(common) < LASER_REFERENCE_MIN_OVERLAP * len(profile.x):
+        return None
+
+    # Kumaş kalınlığı çizgiyi bütün olarak kaydırabilir. Bu kayma ve eğim
+    # _cizgi_sapmasi içindeki doğru uydurma ile çıkarılır; geriye yalnız yerel
+    # yükselme kalır.
+    x = profile.x[common]
+    difference = profile.y[common] - np.interp(x, reference.x, reference.y)
+    return _cizgi_sapmasi(x, difference, min_tolerance=2.0)
+
+
 def lazer_fotograflarini_karsilastir(
     laser_off_frame: np.ndarray,
     laser_on_frame: np.ndarray,
+    reference: LazerProfili | None = None,
 ) -> LazerKarsilastirma:
-    """Lazer kapalı ve açık fotoğrafı karşılaştırıp sonucu döndürür."""
+    """Lazer kapalı ve açık fotoğrafı karşılaştırıp sonucu döndürür.
+
+    reference verilirse aynı düzenekte alınmış düz kumaş çizgisi sonuçtan çıkarılır.
+    """
     if laser_off_frame is None or laser_on_frame is None:
         raise ValueError("Karşılaştırma için iki fotoğraf da gereklidir.")
     if laser_off_frame.shape != laser_on_frame.shape:
@@ -98,6 +166,7 @@ def lazer_fotograflarini_karsilastir(
         - 0.45 * color_diff[:, :, 0]
     )
     red_score = np.clip(red_score, 0.0, None)
+    red_score = _doygun_lazeri_doldur(red_score, off_frame, on_frame)
 
     # Telefon yatay veya dik tutulabildiği için iki yön de deneniyor.
     candidates: list[tuple[float, str, LazerOlcumu]] = []
@@ -106,7 +175,7 @@ def lazer_fotograflarini_karsilastir(
         ("dikey", cv2.rotate(red_score, cv2.ROTATE_90_CLOCKWISE)),
     ):
         try:
-            measurement, quality = _fark_goruntusunden_lazer_olc(score)
+            measurement, quality = _fark_goruntusunden_lazer_olc(score, direction)
             candidates.append((quality, direction, measurement))
         except ValueError:
             continue
@@ -117,19 +186,40 @@ def lazer_fotograflarini_karsilastir(
             "bir saniye bekleyerek fotoğrafı tekrar alın."
         )
 
+    # Referans varsa onunla aynı yöndeki çizgi tercih edilir.
+    if reference is not None:
+        same_direction = [
+            candidate for candidate in candidates if candidate[1] == reference.direction
+        ]
+        candidates = same_direction or candidates
+
     _, laser_direction, measurement = max(candidates, key=lambda candidate: candidate[0])
+    deviation = measurement.deviation
+    threshold = LASER_BUMP_THRESHOLD
+    reference_used = False
+    if reference is not None and measurement.profile is not None:
+        reference_deviation = _referansa_gore_sapma(measurement.profile, reference)
+        if reference_deviation is not None:
+            deviation = reference_deviation
+            threshold = LASER_REFERENCE_THRESHOLD
+            reference_used = True
+
     return LazerKarsilastirma(
-        has_bump=measurement.deviation >= LASER_BUMP_THRESHOLD,
-        deviation=measurement.deviation,
+        has_bump=deviation >= threshold,
+        deviation=deviation,
         signal=measurement.signal,
         length_ratio=measurement.length_ratio,
-        threshold=LASER_BUMP_THRESHOLD,
+        threshold=threshold,
         direction=laser_direction,
+        reference_used=reference_used,
+        profile=measurement.profile,
     )
 
 
-def _lazer_alanini_hazirla(red_score: np.ndarray) -> tuple[np.ndarray, float]:
-    """Ölçüm görüntüsünü küçültür, inceleme alanını ve ölçeği döndürür."""
+def _lazer_alanini_hazirla(
+    red_score: np.ndarray,
+) -> tuple[np.ndarray, float, tuple[int, int]]:
+    """Ölçüm görüntüsünü küçültür; inceleme alanını, ölçeği ve alan başlangıcını döndürür."""
     original_height, original_width = red_score.shape
     if original_width > LASER_IMAGE_WIDTH:
         work_width = LASER_IMAGE_WIDTH
@@ -152,7 +242,7 @@ def _lazer_alanini_hazirla(red_score: np.ndarray) -> tuple[np.ndarray, float]:
     if area.shape[0] < 20 or area.shape[1] < 40:
         raise ValueError("Lazer için bakılan görüntü alanı çok küçük.")
 
-    return area, height_scale
+    return area, height_scale, (x0, y0)
 
 
 def _cizgi_merkezlerini_bul(
@@ -180,9 +270,10 @@ def _cizgi_merkezlerini_bul(
 
 def _fark_goruntusunden_lazer_olc(
     red_score: np.ndarray,
+    direction: str = "yatay",
 ) -> tuple[LazerOlcumu, float]:
     """Kırmızı fark görüntüsünden lazer çizgisinin orta noktalarını çıkarır."""
-    area, height_scale = _lazer_alanini_hazirla(red_score)
+    area, height_scale, (x0, y0) = _lazer_alanini_hazirla(red_score)
 
     # Her sütundaki en güçlü kırmızı bölge lazer için aday kabul ediliyor.
     smoothed = cv2.GaussianBlur(area, (1, 5), 0)
@@ -223,11 +314,19 @@ def _fark_goruntusunden_lazer_olc(
     signal = float(np.median(peak_strength[valid]))
     # Kalite puanı yalnız yatay ve dikey adaylardan daha iyi olanı seçmek için kullanılıyor.
     quality = length_ratio * fill_ratio * max(signal, 1.0)
+    # Çizgi, referansla karşılaştırılabilsin diye orijinal görüntü pikseline çevrilir.
+    profile = LazerProfili(
+        direction=direction,
+        frame_shape=(int(red_score.shape[0]), int(red_score.shape[1])),
+        x=(x + x0) * height_scale,
+        y=(y + y0) * height_scale,
+    )
     return (
         LazerOlcumu(
             deviation=deviation,
             signal=signal,
             length_ratio=float(length_ratio),
+            profile=profile,
         ),
         float(quality),
     )

@@ -313,8 +313,24 @@ class KumasArayuzu(tk.Tk):
             COLORS["dugme_mavi"],
         )
         self.laser_button.pack(fill="x", pady=(0, 5))
+        # Referans ve durdur düğmeleri yan yana durur; böylece panel uzamaz.
+        bottom_row = tk.Frame(side_panel, bg=side_panel["bg"])
+        bottom_row.pack(fill="x")
+        self.reference_button = self._dugme(
+            bottom_row,
+            "REFERANS YOK",
+            self.referans_dugmesine_basildi,
+            COLORS["kart_ikinci"],
+            COLORS["mor"],
+        )
+        self.reference_button.config(
+            highlightthickness=1,
+            highlightbackground=COLORS["mor"],
+            highlightcolor=COLORS["mor"],
+        )
+        self.reference_button.pack(side="left", fill="x", expand=True, padx=(0, 3))
         self.stop_button = self._dugme(
-            side_panel,
+            bottom_row,
             "KAMERAYI DURDUR",
             self.durdur,
             COLORS["kart_ikinci"],
@@ -325,7 +341,7 @@ class KumasArayuzu(tk.Tk):
             highlightbackground=COLORS["kirmizi"],
             highlightcolor=COLORS["kirmizi"],
         )
-        self.stop_button.pack(fill="x")
+        self.stop_button.pack(side="left", fill="x", expand=True, padx=(3, 0))
         self._dugme_durumunu_degistir(self.start_button, False)
         self._dugmeleri_ayarla(False)
         self._lazer_adimini_goster()
@@ -333,6 +349,20 @@ class KumasArayuzu(tk.Tk):
     def _dugmeleri_ayarla(self, enabled: bool) -> None:
         self._dugme_durumunu_degistir(self.stop_button, enabled)
         self._dugme_durumunu_degistir(self.laser_button, enabled)
+        self._referans_dugmesini_guncelle()
+
+    def _referans_dugmesini_guncelle(self) -> None:
+        """Düz referans düğmesinin yazısını ve kullanılabilirliğini ayarlar."""
+        if not self.camera_running:
+            text, enabled = "REFERANS YOK", False
+        elif self.laser_step == "tamam" and self.last_laser_profile is not None:
+            text, enabled = "DÜZ REFERANS YAP", True
+        elif self.laser_reference is not None:
+            text, enabled = "REFERANSI SİL", True
+        else:
+            text, enabled = "REFERANS YOK", False
+        self.reference_button.config(text=text)
+        self._dugme_durumunu_degistir(self.reference_button, enabled)
 
     def _lazer_adimini_goster(self) -> None:
         """Kullanıcının lazer ölçümünde hangi adımda olduğunu renkle gösterir."""

@@ -85,6 +85,73 @@ def kisa_bosluk_kontrolu() -> None:
     dogrula(result.has_bump, "Boşluklu lazer çizgisi okunamadı")
 
 
+def kavisli_lazer_fotografi(
+    bump_height: float = 0.0,
+    curve: float = 0.0,
+    shift: float = 0.0,
+    white_center: bool = False,
+) -> np.ndarray:
+    """Kavisli kumaş veya beyaza dönen lazer için yapay fotoğraf hazırlar."""
+    frame = lazer_kapali_fotograf()
+    height, width = frame.shape[:2]
+    rows = np.arange(height, dtype=np.float32)[:, None]
+    x = np.arange(width, dtype=np.float32)
+    u = (x - width / 2) / (width / 2)
+    line = (
+        105 + 0.05 * x + shift + curve * (u**2 - 0.33)
+        - bump_height * np.exp(-((x - width / 2) / 30.0) ** 2)
+    )
+    profile = np.exp(-0.5 * ((rows - line[None, :]) / 3.0) ** 2)
+    profile[:, :25] = 0
+    profile[:, width - 25:] = 0
+    image = frame.astype(np.float32)
+    image[:, :, 2] += 210 * profile
+    if white_center:
+        # Lazerin ortası tavana vurur ve kamera onu beyaz görür.
+        image[profile > 0.5] = 255
+    return np.clip(image, 0, 255).astype(np.uint8)
+
+
+def beyaz_lazer_kontrolu() -> None:
+    """Ortası beyaza dönen düz lazerin sahte sapma üretmediğini kontrol eder."""
+    result = lazer_fotograflarini_karsilastir(
+        lazer_kapali_fotograf(),
+        kavisli_lazer_fotografi(white_center=True),
+    )
+    dogrula(not result.has_bump, "Ortası beyaz düz lazer kabarık sayıldı")
+    dogrula(result.deviation < 2.0, "Ortası beyaz lazerde sapma çok yüksek")
+
+
+def duz_referans_kontrolu() -> None:
+    """Kavisli düz kumaşın referansla temizlendiğini ve tümseğin kaldığını kontrol eder."""
+    off_frame = lazer_kapali_fotograf()
+    # Kavis sabit sınırı aşacak kadar büyük: referanssız ölçüm yanlış alarm verir.
+    curved = lazer_fotograflarini_karsilastir(
+        off_frame, kavisli_lazer_fotografi(curve=14.0)
+    )
+    dogrula(curved.has_bump, "Deney kavisi sabit sınırı aşmıyor")
+    dogrula(curved.profile is not None, "Lazer profili kaydedilmedi")
+    reference = curved.profile
+
+    flat_again = lazer_fotograflarini_karsilastir(
+        off_frame, kavisli_lazer_fotografi(curve=14.0, shift=3.0), reference
+    )
+    dogrula(flat_again.reference_used, "Referans kullanılmadı")
+    dogrula(not flat_again.has_bump, "Referanslı düz kumaş kabarık sayıldı")
+
+    bump = lazer_fotograflarini_karsilastir(
+        off_frame, kavisli_lazer_fotografi(bump_height=8.0, curve=14.0), reference
+    )
+    dogrula(bump.reference_used and bump.has_bump, "Referanslı tümsek bulunamadı")
+
+    rotated = lazer_fotograflarini_karsilastir(
+        cv2.rotate(off_frame, cv2.ROTATE_90_CLOCKWISE),
+        cv2.rotate(kavisli_lazer_fotografi(curve=14.0), cv2.ROTATE_90_CLOCKWISE),
+        reference,
+    )
+    dogrula(not rotated.reference_used, "Farklı yöndeki referans kullanıldı")
+
+
 def hatali_fotograf_kontrolu() -> None:
     """Lazer olmayan veya boyutu farklı fotoğrafların kabul edilmediğini kontrol eder."""
     off_frame = lazer_kapali_fotograf()
@@ -105,6 +172,8 @@ def ana_test() -> None:
     normal_ve_kabarik_kontrolu()
     parlak_ve_dikey_lazer_kontrolu()
     kisa_bosluk_kontrolu()
+    beyaz_lazer_kontrolu()
+    duz_referans_kontrolu()
     hatali_fotograf_kontrolu()
     print("Lazer kontrolleri geçti.")
 

@@ -24,7 +24,11 @@ from src.config import (
 from src.camera import kamera_ac, kare_gecerli_mi
 from src.ui import KumasArayuzu, COLORS
 from src.defect_detection import GoruntuSonucu, KusurTespiti
-from src.laser_detection import LazerKarsilastirma, lazer_fotograflarini_karsilastir
+from src.laser_detection import (
+    LazerKarsilastirma,
+    LazerProfili,
+    lazer_fotograflarini_karsilastir,
+)
 
 
 class KumasApp(KumasArayuzu):
@@ -49,6 +53,10 @@ class KumasApp(KumasArayuzu):
         )
         self.laser_off_frame: np.ndarray | None = None
         self.laser_step = "kapali"
+        # Düz kumaşta kaydedilen lazer çizgisi. Sonraki ölçümlerde kumaşın kendi
+        # kavisi ve lens bükülmesi bu çizgi çıkarılarak temizlenir.
+        self.laser_reference: LazerProfili | None = None
+        self.last_laser_profile: LazerProfili | None = None
 
         # Leke ve yırtık modelleri canlı kamera görüntüsünü kontrol ediyor.
         self.detector: KusurTespiti | None = None
@@ -187,6 +195,9 @@ class KumasApp(KumasArayuzu):
         self.laser_off_frame = None
         self.laser_step = "kapali"
         self.laser_active = False
+        # Kamera yeniden açılınca düzenek oynamış olabilir; eski referans kullanılmaz.
+        self.laser_reference = None
+        self.last_laser_profile = None
         self.rgb_ready_time = 0.0
         self.rgb_test_id += 1
         self.analysis_id += 1
@@ -226,6 +237,34 @@ class KumasApp(KumasArayuzu):
         elif self.laser_step == "tamam":
             self._rgb_testine_don()
         self._lazer_adimini_goster()
+        self._referans_dugmesini_guncelle()
+        self._karari_guncelle()
+
+    def referans_dugmesine_basildi(self) -> None:
+        """Son lazer ölçümünü düz referans yapar veya kayıtlı referansı siler."""
+        if not self.camera_running:
+            return
+        if self.laser_step == "tamam" and self.last_laser_profile is not None:
+            self.laser_reference = self.last_laser_profile
+            self.last_laser_profile = None
+            # Kullanıcı bu kumaşın düz olduğunu söylediği için sonucu kabarıklık saymıyorum.
+            self.has_bump = None
+            self._karti_beklemeye_al(
+                "kabariklik",
+                "REFERANS",
+                "Düz referans kaydedildi • Sonraki ölçümler buna göre yapılır",
+            )
+            self._durum_yaz(
+                "Düz referans kaydedildi • Kamerayı ve lazeri artık oynatmayın",
+                COLORS["mor"],
+            )
+        elif self.laser_reference is not None:
+            self.laser_reference = None
+            self._durum_yaz(
+                "Düz referans silindi • Ölçümler sabit sınırla yapılacak",
+                COLORS["sari"],
+            )
+        self._referans_dugmesini_guncelle()
         self._karari_guncelle()
 
     def _lazer_kapali_fotografi_al(self) -> None:
@@ -233,6 +272,7 @@ class KumasApp(KumasArayuzu):
         self.laser_off_frame = self._kararli_kareyi_al()
         self.laser_step = "acik"
         self.laser_active = True
+        self.last_laser_profile = None
         # Lazer moduna geçmeden önce başlamış RGB sonucu daha sonra ekrana gelmesin.
         self.rgb_test_id += 1
         self.analysis_id += 1
@@ -260,7 +300,7 @@ class KumasApp(KumasArayuzu):
         )
         threading.Thread(
             target=self._lazer_fotograflarini_isle,
-            args=(self.laser_off_frame.copy(), laser_on_frame),
+            args=(self.laser_off_frame.copy(), laser_on_frame, self.laser_reference),
             daemon=True,
         ).start()
 
@@ -269,6 +309,7 @@ class KumasApp(KumasArayuzu):
         self.laser_step = "kapali"
         self.laser_active = False
         self.laser_off_frame = None
+        self.last_laser_profile = None
         # Lazer sonucu, ölçüm tamamlandığında birleşik kararda gösterilir. RGB'ye
         # dönmek yeni bir kontrol başladığı anlamına geldiği için eski sonuç silinir.
         self.has_bump = None
@@ -319,12 +360,14 @@ class KumasApp(KumasArayuzu):
         self,
         laser_off_frame: np.ndarray,
         laser_on_frame: np.ndarray,
+        reference: LazerProfili | None = None,
     ) -> None:
         """İki fotoğrafı arka planda karşılaştırır."""
         try:
             result = lazer_fotograflarini_karsilastir(
                 laser_off_frame,
                 laser_on_frame,
+                reference,
             )
             self.after(0, lambda value=result: self._lazer_sonucunu_goster(value))
         except Exception as error:
@@ -336,13 +379,23 @@ class KumasApp(KumasArayuzu):
             return
         self.laser_step = "tamam"
         self.has_bump = result.has_bump
+        self.last_laser_profile = result.profile
         self.laser_button.config(text="LAZERİ KAPAT • RGB TESTİNE DÖN")
         self._dugme_durumunu_degistir(self.laser_button, True)
         self._lazer_adimini_goster()
+        self._referans_dugmesini_guncelle()
+        if result.reference_used:
+            reference_text = "düz referansla"
+        elif self.laser_reference is not None:
+            # Referans bu çekimle eşleşmediyse sabit sınır kullanıldığını belirtiyorum.
+            reference_text = "referans eşleşmedi"
+        else:
+            reference_text = "referanssız"
         self._kart_guncelle(
             "kabariklik",
             result.has_bump,
-            f"{result.direction.title()} lazer • Sapma {result.deviation:.2f} / {result.threshold:.2f} px",
+            f"{result.direction.title()} lazer • Sapma {result.deviation:.2f} / "
+            f"{result.threshold:.2f} px • {reference_text}",
         )
         self._durum_yaz(
             "Lazer sonucu hazır • Lazeri kapatıp RGB testine dönün",
@@ -358,6 +411,7 @@ class KumasApp(KumasArayuzu):
         self.laser_button.config(text="LAZER AÇIK FOTOĞRAFI TEKRAR AL")
         self._dugme_durumunu_degistir(self.laser_button, True)
         self._lazer_adimini_goster()
+        self._referans_dugmesini_guncelle()
         self._karti_beklemeye_al("kabariklik", "TEKRAR DENE", message)
         self._durum_yaz(
             "Lazer çizgisi okunamadı • Kumaşı oynatmadan açık fotoğrafı tekrar alın",

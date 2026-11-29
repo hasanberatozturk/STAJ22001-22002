@@ -44,9 +44,9 @@ depoya eklenmemiştir. Betikler Pi'deki klasör yollarını (`~/WP8_CANLI`,
 
 | Gün | Konu | Dosya | Satır |
 | --- | --- | --- | --- |
-| 1–2 | Lazer açık − kapalı farkı ve kırmızı skor (defter Şekil 1) | `src/laser_detection.py` | 91–100 |
-| 2 | Çizgi merkezinin ağırlıklı ortalamayla bulunması | `src/laser_detection.py` | 158–178 |
-| 3 | Çizgi uzunluğu/doluluğu ve kalite puanı | `src/laser_detection.py` | 200–225 |
+| 1–2 | Lazer açık − kapalı farkı ve kırmızı skor (defter Şekil 1) | `src/laser_detection.py` | 159–168 |
+| 2 | Çizgi merkezinin ağırlıklı ortalamayla bulunması | `src/laser_detection.py` | 248–268 |
+| 3 | Çizgi uzunluğu/doluluğu ve kalite puanı | `src/laser_detection.py` | 291–316 |
 | 4 | Kumaş bazında bölmenin okunması | `staj2_deneyleri/WP7_random_forest_ogrenci.py` | 45–72 |
 | 4 | Bölmenin kumaş bazında olduğunun testi (90 / 18 / 18) | `staj2_deneyleri/test_model_karsilastirma.py` | 36–49 |
 | 5 | Eşik yöntemi (`sapma_std_px ≥ 0,431129`) | `staj2_deneyleri/test_model_karsilastirma.py` | 51–57 |
@@ -63,11 +63,11 @@ depoya eklenmemiştir. Betikler Pi'deki klasör yollarını (`~/WP8_CANLI`,
 | 8 | Özellik sırasının modelle eşleştirilmesi | `WP8_canli_tahmin_onceki.py` | 339–350 |
 | 8 | Ölçüm kalite kontrolü ve `OLCUM_GECERSIZ` | `WP8_canli_tahmin_onceki.py` | 352–359, 416–419 |
 | 8 | Canlı karar akışı (RF + kontroller) | `WP8_canli_tahmin_onceki.py` | 377–419 |
-| 8 | Yetersiz lazer sinyali kontrolü (defter Şekil 2) | `src/laser_detection.py` | 196–198 |
+| 8 | Yetersiz lazer sinyali kontrolü (defter Şekil 2) | `src/laser_detection.py` | 287–289 |
 | 9 | Üç görüntü çiftinin medyan profiliyle birleştirilmesi | `WP8_canli_tahmin_onceki.py` | 129–146 |
 | 9 | Kumaşa özel düz referans (kalibrasyon) okuma | `WP8_canli_tahmin_onceki.py` | 150–211 |
 | 9 | Beş konumlu tarama kararı (deneme sürümü) | `WP8_tarama_karar_v3.py` | 21–30, 73–93 |
-| 9 | Kamerayı bırakma ve eski sonuçları temizleme (defter Şekil 3) | `app.py` | 136–142, 367–397 |
+| 9 | Kamerayı bırakma ve eski sonuçları temizleme (defter Şekil 3) | `app.py` | 144–150, 421–451 |
 | 10 | Oturum bazlı çapraz doğrulama (LeaveOneGroupOut) | `WP8_canli_model_egit.py` | 143–174 |
 | 10 | Kat izinin kapsam dışı bırakılması, özellik setleri | `WP8_canli_model_egit.py` | 25–53 |
 | 10 | 36 aday ayarın karşılaştırılması ve seçim ölçütü | `WP8_canli_model_egit.py` | 214–257 |
@@ -78,7 +78,7 @@ depoya eklenmemiştir. Betikler Pi'deki klasör yollarını (`~/WP8_CANLI`,
 | 12 | Kumaşa özel eşik ve kanıt sayısı, ilk sürüm | `cizgi_sapma_surumleri/ilk_surum/WP8_cizgi_sapma_karar.py` | 98–112 |
 | 12 | Çizgi kalınlığı (ağırlıklı standart sapma) | `cizgi_sapma_surumleri/r2/WP8_cizgi_sapma_karar.py` | 50–80 |
 | 12 | Yerel kalınlık anomalisi | `cizgi_sapma_surumleri/r2/WP8_cizgi_sapma_karar.py` | 112–121 |
-| 12 | Masaüstü sapma hesabı: sağlam doğru uydurma (defter Ek-1) | `src/laser_detection.py` | 38–70 |
+| 12 | Masaüstü sapma hesabı: sağlam doğru uydurma (defter Ek-1) | `src/laser_detection.py` | 56–88 |
 | 13 | R3: eşik ve toplu konum zarfı | `WP8_cizgi_sapma_karar.py` | 159–180 |
 | 13 | R3: üç taramada en az iki kanıt | `WP8_cizgi_sapma_karar.py` | 182–202 |
 | 13 | R4: toplu kaymanın kanıttan çıkarılması | `../wp9_birlesik_arayuz/wp8_kabariklik_modulu/WP8_cizgi_sapma_karar.py` | 196–205 |
@@ -87,7 +87,7 @@ depoya eklenmemiştir. Betikler Pi'deki klasör yollarını (`~/WP8_CANLI`,
 
 | Gün | Konu | Dosya | Satır |
 | --- | --- | --- | --- |
-| 14 | Leke, yırtık ve kabarıklığın birleşik kararı (masaüstü) | `app.py` | 535–566 |
+| 14 | Leke, yırtık ve kabarıklığın birleşik kararı (masaüstü) | `app.py` | 589–620 |
 | 15 | Pi'de leke sınıflandırma olasılığı (YOLO cls, 640) | `staj2_deneyleri/rgb_leke_yirtik/leke_canli_test/leke_canli_tahmin.py` | 32–51 |
 | 15 | İki leke modelinin ortalaması ve eşik kararı | `staj2_deneyleri/rgb_leke_yirtik/leke_canli_test/leke_canli_tahmin.py` | 54–64, 116, 137 |
 | 16 | Masaüstü leke puanı (dikey görüntüde orta kare de denenir) | `src/defect_detection.py` | 138–157 |
@@ -110,3 +110,16 @@ depoya eklenmemiştir. Betikler Pi'deki klasör yollarını (`~/WP8_CANLI`,
 | 18 | Kabarıklık testinin başlatılması (R4 modülü) | `staj2_deneyleri/wp9_birlesik_arayuz/wp9_arayuz.py` | 374–459 |
 | 18 | Birleşik genel karar | `staj2_deneyleri/wp9_birlesik_arayuz/wp9_arayuz.py` | 461–483 |
 | 19 | Model giriş boyutları ve masaüstü lazer eşiği | `src/config.py` | 31, 47, 58 |
+
+### Defter sonrası düzeltme: masaüstü kabarıklık ölçümü (29.11.2026)
+
+Defterde gösterilen kod blokları (Şekil 1, Şekil 2, Şekil 3, Ek-1) değiştirilmedi;
+yalnız satır numaraları kaydı. Aşağıdaki kısımlar sonradan eklendi.
+
+| Konu | Dosya | Satır |
+| --- | --- | --- |
+| Ortası beyaza dönen lazerin parlaklık artışıyla tamamlanması | `src/laser_detection.py` | 99–118, 169 |
+| Düz kumaş referansının çıkarılıp kalan bükülmenin ölçülmesi | `src/laser_detection.py` | 121–142, 189–205 |
+| Lazer profilinin orijinal piksele çevrilip saklanması | `src/laser_detection.py` | 317–323 |
+| Referans eşiği ve beyaz lazer sınırı | `src/config.py` | 67–76 |
+| "Düz referans yap / referansı sil" düğmesi | `app.py` | 243–268 |

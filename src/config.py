@@ -59,8 +59,18 @@ LASER_BUMP_THRESHOLD = 8.0
 # Düğmeye basıldığında son üç kare birleştirilir. Bu, telefon kamerasındaki küçük
 # pozlama değişimini tek kareye göre daha az etkili hale getirir.
 LASER_PHOTO_FRAME_COUNT = 3
+# Bulunan çizgi, incelenen alan genişliğinin en az bu kadarı uzunlukta olmalıdır.
 LASER_MIN_LENGTH_RATIO = 0.30
-# Seçilen uzun şeridin en az bu kadarı gerçek kırmızı lazer pikseli olmalıdır.
 LASER_IMAGE_WIDTH = 640
 LASER_X_RANGE = (0.10, 0.90)
 LASER_Y_RANGE = (0.15, 0.85)
+# Açık karede kırmızı kanalı bu değere ulaşırsa lazerin ortası beyaza dönmüş
+# kabul edilir ve çizgi parlaklık artışıyla tamamlanır.
+LASER_SATURATION_LEVEL = 250
+# Düz kumaş referansı kaydedildiyse kavis ve lens bükülmesi ölçümden çıkarılır.
+# Bu durumda doğal oynama azaldığı için daha düşük bir sınır kullanılabilir.
+# Not: Bu değer yapay görüntülerle seçildi; gerçek düzenekte düz ve kabarık
+# kumaşla birkaç ölçüm alınıp yeniden ayarlanmalıdır.
+LASER_REFERENCE_THRESHOLD = 5.0
+# Referans çizgisi ile yeni çizgi en az bu oranda üst üste gelmelidir.
+LASER_REFERENCE_MIN_OVERLAP = 0.60

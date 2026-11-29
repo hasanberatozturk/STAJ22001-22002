@@ -13,7 +13,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from app import KumasApp
 from src.camera import kamera_ac, kare_gecerli_mi
 from src.defect_detection import GoruntuSonucu
-from src.laser_detection import LazerKarsilastirma
+from src.laser_detection import LazerKarsilastirma, LazerProfili
 
 
 class SahteWidget(dict):
@@ -155,6 +155,39 @@ class UygulamaTesti(unittest.TestCase):
         self.worker_thread.assert_called_once()
         self.app._kusur_sesini_kontrol_et([])
         self.assertEqual(self.app.last_alert_defects, set())
+
+    def test_duz_referans_kaydedilir_ve_kullanilir(self):
+        self.app.camera_running = True
+        self.assertEqual(str(self.app.reference_button["state"]), "disabled")
+        profile = LazerProfili("yatay", (20, 30), np.arange(5.0), np.zeros(5))
+        self.app.lazer_adimini_ilerlet()
+        self.app.lazer_adimini_ilerlet()
+        self.app._lazer_sonucunu_goster(
+            LazerKarsilastirma(True, 9.0, 50.0, 0.9, 8.0, "yatay", False, profile)
+        )
+        self.assertEqual(self.app.reference_button["text"], "DÜZ REFERANS YAP")
+        self.app.referans_dugmesine_basildi()
+        self.assertIs(self.app.laser_reference, profile)
+        self.assertIsNone(self.app.has_bump)  # Düz denilen ölçüm kabarık sayılmaz.
+        self.assertEqual(self.app.cards["kabariklik"][0]["text"], "REFERANS")
+
+        # Sonraki ölçümde referans arka plan işine gönderilmelidir.
+        self.app.lazer_adimini_ilerlet()  # RGB testine dön
+        self.app.lazer_adimini_ilerlet()  # lazer kapalı fotoğraf
+        self.worker_thread.reset_mock()
+        self.app.lazer_adimini_ilerlet()  # lazer açık fotoğraf
+        self.assertEqual(self.app.laser_step, "hesaplaniyor")
+        _, kwargs = self.worker_thread.call_args
+        self.assertIs(kwargs["args"][2], profile)
+        self.assertEqual(self.app.reference_button["text"], "REFERANSI SİL")
+
+        self.app.referans_dugmesine_basildi()
+        self.assertIsNone(self.app.laser_reference)
+        self.app.laser_reference = profile
+        self.app.durdur()
+        # Kamera kapalıyken referans kullanılamaz; yeniden başlatınca baslat() siler.
+        self.assertEqual(self.app.reference_button["text"], "REFERANS YOK")
+        self.assertEqual(str(self.app.reference_button["state"]), "disabled")
 
     def test_fotograf_son_karelerin_medyanidir(self):
         for value in (10, 200, 30):
