@@ -1,0 +1,31 @@
+{
+  "uyari": "Bu sonuclar ayni cekim oturumlarindan ayrilan 15'er karelik ic kabul verisine aittir; bagimsiz saha testi degildir.",
+  "yirtik": {
+    "karar_esigi": 0.61,
+    "ornek_sayisi": 15,
+    "dogruluk": 1.0,
+    "kesinlik": 1.0,
+    "duyarlilik": 1.0,
+    "ozgulluk": 1.0,
+    "f1": 1.0,
+    "dengeli_dogruluk": 1.0,
+    "tn": 11,
+    "fp": 0,
+    "fn": 0,
+    "tp": 4
+  },
+  "leke": {
+    "karar_esigi": 0.58,
+    "ornek_sayisi": 15,
+    "dogruluk": 1.0,
+    "kesinlik": 1.0,
+    "duyarlilik": 1.0,
+    "ozgulluk": 1.0,
+    "f1": 1.0,
+    "dengeli_dogruluk": 1.0,
+    "tn": 8,
+    "fp": 0,
+    "fn": 0,
+    "tp": 7
+  }
+}

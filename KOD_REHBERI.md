@@ -12,6 +12,7 @@ verilmiştir. Satır numaraları bu depodaki dosyalara aittir.
 | `staj2_deneyleri/` | Staj-2: eşik, Random Forest ve SVM karşılaştırması (5 özellikli sürüm) |
 | `staj2_deneyleri/wp8_raspberry_pi/` | Staj-2: Raspberry Pi canlı tahmin, yeniden eğitim, optik doğrulama ve çizgi sapma (R3) kodları |
 | `staj2_deneyleri/wp9_birlesik_arayuz/` | Staj-2: Raspberry Pi dokunmatik birleşik arayüz ve R4 kabarıklık modülü |
+| `staj2_deneyleri/rgb_leke_yirtik/` | Staj-2: RGB leke canlı testi, yırtık taramalı tahmin, parçalı yırtık v2 eğitimi ve hızlı saha testi |
 | `src/`, `app.py` | Staj-2 sonu: Windows masaüstü uygulaması (telefon/USB kamera) |
 | `tests/` | Masaüstü uygulamasının testleri |
 
@@ -81,6 +82,24 @@ depoya eklenmemiştir. Betikler Pi'deki klasör yollarını (`~/WP8_CANLI`,
 | 13 | R3: eşik ve toplu konum zarfı | `WP8_cizgi_sapma_karar.py` | 159–180 |
 | 13 | R3: üç taramada en az iki kanıt | `WP8_cizgi_sapma_karar.py` | 182–202 |
 | 13 | R4: toplu kaymanın kanıttan çıkarılması | `../wp9_birlesik_arayuz/wp8_kabariklik_modulu/WP8_cizgi_sapma_karar.py` | 196–205 |
+
+### RGB leke ve yırtık (Gün 14–17)
+
+| Gün | Konu | Dosya | Satır |
+| --- | --- | --- | --- |
+| 14 | Leke, yırtık ve kabarıklığın birleşik kararı (masaüstü) | `app.py` | 535–566 |
+| 15 | Pi'de leke sınıflandırma olasılığı (YOLO cls, 640) | `staj2_deneyleri/rgb_leke_yirtik/leke_canli_test/leke_canli_tahmin.py` | 32–51 |
+| 15 | İki leke modelinin ortalaması ve eşik kararı | `staj2_deneyleri/rgb_leke_yirtik/leke_canli_test/leke_canli_tahmin.py` | 54–64, 116, 137 |
+| 16 | Masaüstü leke puanı (dikey görüntüde orta kare de denenir) | `src/defect_detection.py` | 138–157 |
+| 16 | Açık renkli kumaşta LAB renk uzayıyla leke kuralı | `src/defect_detection.py` | 181–226 |
+| 16 | Yırtık varken düşük leke eşiği | `src/defect_detection.py` | 131–136 |
+| 17 | Yırtık: tespit modeli + zayıf kutuda sınıflandırma kontrolü, yırtık alanını kapatıp leke | `src/defect_detection.py` | 116–128, 256–300 |
+| 17 | 3 kareden 2 oy ayarı (masaüstü) | `src/config.py` | 26–27 |
+| 17 | Masaüstü yırtık tespit modeli eğitimi | `tools/train_tear_model.py` | 13–50 |
+| 17 | Görüntüyü parçalara bölerek yırtık tarama ve kutu birleştirme (NMS) | `staj2_deneyleri/rgb_leke_yirtik/yirtik_taramali/yirtik_taramali_tahmin.py` | 19–78 |
+| 17 | Parçalı yırtık v2: veri hazırlama (768 px parça, 576 px adım) | `staj2_deneyleri/rgb_leke_yirtik/yirtik_parcali_v2/yirtik_parca_verisini_hazirla.py` | 15–17, 50–117 |
+| 17 | Parçalı yırtık v2: tahmin | `staj2_deneyleri/rgb_leke_yirtik/yirtik_parcali_v2/yirtik_parcali_tahmin.py` | 45–60 |
+| 17 | Yırtık ve leke modellerinin yeniden eğitimi | `staj2_deneyleri/rgb_leke_yirtik/yirtik_parcali_v2/modelleri_egit.py` | 26–48 |
 
 ### Birleşik arayüz ve masaüstü uygulaması (Gün 18–20)
 

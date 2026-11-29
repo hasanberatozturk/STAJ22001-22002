@@ -103,6 +103,7 @@ staj1_deneyleri/           Bağımsız Staj-1 kamera ve lazer deney araçları
 staj2_deneyleri/           Staj-2 eşik, Random Forest ve SVM karşılaştırması
   wp8_raspberry_pi/        Raspberry Pi canlı tahmin, yeniden eğitim, optik doğrulama, R3
   wp9_birlesik_arayuz/     Raspberry Pi dokunmatik birleşik arayüz ve R4 kabarıklık modülü
+  rgb_leke_yirtik/         RGB leke canlı testi, parçalı yırtık tarama ve eğitim betikleri
 KOD_REHBERI.md            Staj günü → dosya → satır aralığı eşlemesi
 models/                   Uygulamada kullanılan model ağırlıkları
 data/                     Toplanan ve etiketlenen görüntüler
